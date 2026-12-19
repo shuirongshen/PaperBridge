@@ -1,0 +1,24 @@
+# Runtime, caches, and user data (never commit secrets or API keys)
+data/
+home/
+output/
+runtime/
+*.pdf
+
+# Local config and secrets
+config.json
+config.v3.toml
+.env
+*.key
+
+# Build artifacts & archives
+*.exe
+*.zip
+*.7z
+*.log
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+Thumbs.db

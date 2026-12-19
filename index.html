@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>论文译读 · DeepSeek</title>
+  <style>
+    :root {
+      --bg: #F6F2EA;
+      --surface: #FCF9F4;
+      --surface-alt: #EFE9DD;
+      --ink: #1F1C18;
+      --ink-soft: #645D52;
+      --ink-muted: #92897B;
+      --line: #DBD3C4;
+      --line-strong: #BEB4A2;
+      --accent: #9A4A2E;
+      --accent-hover: #7E3921;
+      --sage: #3D6B52;
+      --danger: #9B2C2C;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --split-left: 50%;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Hairline top progress rail */
+    .top-rail {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: transparent;
+      z-index: 40;
+      pointer-events: none;
+    }
+    .top-rail-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.35s var(--ease-out), opacity 0.4s ease;
+      opacity: 0;
+    }
+    .top-rail-fill.active {
+      opacity: 1;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 20px 32px 16px;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      min-width: 0;
+    }
+    .brand-title {
+      margin: 0;
+      font-family: Georgia, "Noto Serif SC", "Songti SC", "STSong", serif;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .brand-note {
+      font-size: 12px;
+      color: var(--ink-muted);
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-shrink: 0;
+    }
+
+    /* Sharp editorial buttons — zero rounded pills */
+    button, a.btn {
+      font-family: inherit;
+      font-size: 13px;
+      letter-spacing: 0.02em;
+      border-radius: 4px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out), border-color 0.2s var(--ease-out), opacity 0.2s ease;
+    }
+    button:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #FCF9F4;
+      border: 1px solid var(--accent);
+      padding: 11px 26px;
+      font-weight: 500;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line-strong);
+      padding: 8px 16px;
+    }
+    .btn-outline:hover:not(:disabled) {
+      background: var(--surface-alt);
+      border-color: var(--ink);
+    }
+
+    .btn-link {
+      background: transparent;
+      color: var(--ink-soft);
+      border: 0;
+      border-bottom: 1px solid transparent;
+      padding: 3px 0;
+    }
+    .btn-link:hover:not(:disabled),
+    .btn-link.active {
+      color: var(--ink);
+      border-bottom-color: var(--ink);
+    }
+    .btn-link.accent {
+      color: var(--accent);
+    }
+    .btn-link.accent:hover:not(:disabled) {
+      border-bottom-color: var(--accent);
+    }
+
+    /* Sharp inputs & selects */
+    input[type="password"],
+    input[type="text"],
+    select {
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--ink);
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--line-strong);
+      border-radius: 0;
+      padding: 9px 2px;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+    input:focus, select:focus {
+      border-bottom-color: var(--accent);
+    }
+    input::placeholder {
+      color: var(--ink-muted);
+    }
+    select {
+      padding-right: 18px;
+      cursor: pointer;
+    }
+
+    /* Views container */
+    .stage {
+      position: relative;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr);
+    }
+
+    .view {
+      min-height: 0;
+      transition: opacity 0.36s var(--ease-out), transform 0.42s var(--ease-out);
+    }
+    .view.is-hidden {
+      display: none;
+    }
+    .view.is-leaving {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+
+    /* Stagger reveal on entry */
+    .reveal {
+      opacity: 0;
+      transform: translateY(14px);
+      animation: revealUp 0.65s var(--ease-out) forwards;
+    }
+    .d1 { animation-delay: 0.04s; }
+    .d2 { animation-delay: 0.12s; }
+    .d3 { animation-delay: 0.20s; }
+    .d4 { animation-delay: 0.28s; }
+    @keyframes revealUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Upload / Home workspace */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 44px 28px 64px;
+      overflow-y: auto;
+    }
+    .workspace-inner {
+      width: 100%;
+      max-width: 680px;
+    }
+
+    .hero {
+      margin-bottom: 36px;
+    }
+    .hero-eyebrow {
+      font-size: 12px;
+      color: var(--accent);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .hero-heading {
+      margin: 0 0 12px;
+      font-family: Georgia, "Noto Serif SC", "Songti SC", "STSong", serif;
+      font-size: clamp(28px, 4vw, 38px);
+      font-weight: 500;
+      line-height: 1.24;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+    .hero-sub {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--ink-soft);
+      max-width: 640px;
+    }
+
+    /* API Key bar */
+    .key-section {
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 16px 0;
+      margin-bottom: 28px;
+    }
+    .key-saved-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 13px;
+    }
+    .key-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink-soft);
+    }
+    .key-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 1px;
+      background: var(--sage);
+      display: inline-block;
+    }
+    .key-edit-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .key-edit-row input {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    /* Dropzone — warm paper sheet */
+    .dropzone {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 46px 28px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.25s var(--ease-out), border-color 0.25s var(--ease-out);
+    }
+    .dropzone:hover,
+    .dropzone.dragover {
+      background: var(--surface-alt);
+      border-color: var(--accent);
+    }
+    .dropzone-label {
+      font-family: Georgia, "Noto Serif SC", "Songti SC", "STSong", serif;
+      font-size: 19px;
+      font-weight: 500;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+    .dropzone-hint {
+      font-size: 13px;
+      color: var(--ink-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .selected-file {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 16px;
+      margin-top: 12px;
+      background: var(--surface);
+      border-radius: 4px;
+      border-left: 2px solid var(--accent);
+      border-top: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+    }
+    .selected-file-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--ink);
+    }
+    .selected-file-size {
+      color: var(--ink-muted);
+      font-size: 12px;
+      margin-left: 10px;
+      white-space: nowrap;
+    }
+
+    .controls-row {
+      margin-top: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .lang-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      color: var(--ink-soft);
+    }
+
+    /* Translation progress block */
+    .progress-panel {
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+    .progress-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .progress-stage {
+      font-size: 14px;
+      color: var(--ink);
+    }
+    .progress-pct {
+      font-family: Georgia, serif;
+      font-size: 15px;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .progress-track {
+      width: 100%;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--line);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.35s var(--ease-out);
+    }
+    .error-banner {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 4px;
+      border-left: 2px solid var(--danger);
+      background: #F4E9E7;
+      color: var(--danger);
+      font-size: 13px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+    details.log-toggle {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    details.log-toggle summary {
+      cursor: pointer;
+      user-select: none;
+    }
+    details.log-toggle pre {
+      margin: 10px 0 0;
+      padding: 12px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      max-height: 180px;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--ink-soft);
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    /* Split-screen bilingual reader */
+    .reader {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      height: 100%;
+      min-height: 0;
+      background: var(--surface);
+      animation: readerIn 0.45s var(--ease-out) forwards;
+    }
+    @keyframes readerIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .reader-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 24px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+      flex-wrap: wrap;
+    }
+    .reader-doc-info {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+    .reader-filename {
+      font-size: 13px;
+      color: var(--ink);
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 340px;
+    }
+    .reader-tools {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .mode-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding-right: 16px;
+      border-right: 1px solid var(--line);
+    }
+
+    .reader-grid {
+      display: grid;
+      grid-template-columns: minmax(0, var(--split-left)) 6px minmax(0, 1fr);
+      min-height: 0;
+      height: 100%;
+      background: var(--bg);
+    }
+    .pane {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      min-width: 0;
+      min-height: 0;
+      background: var(--surface);
+    }
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 18px;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+      font-size: 12px;
+      color: var(--ink-soft);
+      letter-spacing: 0.05em;
+    }
+    .pane-head strong {
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .pane iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #E9E4DA;
+    }
+    .divider {
+      background: var(--bg);
+      border-left: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      cursor: col-resize;
+      position: relative;
+      transition: background 0.15s ease;
+    }
+    .divider:hover,
+    .divider.dragging {
+      background: var(--surface-alt);
+    }
+    .divider::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 2px;
+      height: 36px;
+      background: var(--line-strong);
+    }
+    .divider.dragging::after {
+      background: var(--accent);
+    }
+
+    /* Compact viewport tab bar for reader */
+    .mobile-tabs {
+      display: none;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+    }
+    .mobile-tabs button {
+      flex: 1;
+      padding: 10px 12px;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      color: var(--ink-soft);
+      font-size: 13px;
+    }
+    .mobile-tabs button.active {
+      color: var(--ink);
+      border-bottom-color: var(--accent);
+      font-weight: 600;
+    }
+
+    @media (max-width: 860px) {
+      .topbar { padding: 14px 18px 12px; }
+      .brand-note { display: none; }
+      .workspace { padding: 28px 18px 48px; }
+      .reader-bar { padding: 10px 16px; }
+      .reader-filename { max-width: 200px; }
+      .mode-switch { border-right: 0; padding-right: 0; }
+      .mobile-tabs { display: flex; }
+      .reader-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .divider { display: none; }
+      .pane.mobile-hidden { display: none; }
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="top-rail"><div class="top-rail-fill" id="topRail"></div></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <h1 class="brand-title">论文译读</h1>
+      <span class="brand-note">保留排版、公式与原图 · 中英对照阅读</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="openReaderShortcut" class="btn-link accent hidden" type="button">回到对照阅读</button>
+      <button id="openFolderTopBtn" class="btn-link" type="button">输出目录</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- Upload Workspace -->
+    <section class="view workspace" id="workspaceView">
+      <div class="workspace-inner">
+        <div class="hero reveal d1">
+          <div class="hero-eyebrow">DEEPSEEK · 学术文献</div>
+          <h2 class="hero-heading">把英文论文放进来，<br>译完直接左右对照着读。</h2>
+          <p class="hero-sub">保留原有双栏结构、数学公式与图表位置。首次保存密钥后，之后打开即可直接拖入使用。</p>
+        </div>
+
+        <div class="key-section reveal d2">
+          <div id="keySavedBox" class="key-saved-row hidden">
+            <span class="key-indicator">
+              <span class="key-dot"></span>
+              <span>DeepSeek 密钥已保存（<span id="maskedKey"></span> · <span id="savedModelLabel">deepseek-chat</span>）</span>
+            </span>
+            <button class="btn-link" id="changeKeyBtn" type="button">更换密钥</button>
+          </div>
+
+          <div id="keyEditBox" class="key-edit-row">
+            <input id="apiKeyInput" type="password" placeholder="粘贴 DeepSeek API Key（sk-...）" />
+            <select id="modelSelect" aria-label="模型选择">
+              <option value="deepseek-chat">deepseek-chat</option>
+              <option value="deepseek-reasoner">deepseek-reasoner</option>
+            </select>
+            <button class="btn-outline" id="saveKeyBtn" type="button">保存</button>
+          </div>
+        </div>
+
+        <div class="reveal d3">
+          <div class="dropzone" id="dropzone" role="button" tabindex="0">
+            <div class="dropzone-label">将英文 PDF 拖入此处，或点击选取文件</div>
+            <div class="dropzone-hint">支持医学、理工与各类双栏学术期刊文献</div>
+            <input id="fileInput" type="file" accept=".pdf,application/pdf" class="hidden" />
+          </div>
+
+          <div id="selectedFile" class="selected-file hidden">
+            <div class="selected-file-name">
+              <span id="fileNameText"></span>
+              <span id="fileSizeText" class="selected-file-size"></span>
+            </div>
+            <button class="btn-link" id="clearFileBtn" type="button">移除</button>
+          </div>
+
+          <div class="controls-row">
+            <div class="lang-group">
+              <select id="langIn" aria-label="源语言">
+                <option value="en" selected>英文 English</option>
+                <option value="ja">日文 Japanese</option>
+                <option value="de">德文 German</option>
+                <option value="fr">法文 French</option>
+              </select>
+              <span>→</span>
+              <select id="langOut" aria-label="目标语言">
+                <option value="zh" selected>简体中文</option>
+                <option value="zh-TW">繁体中文</option>
+              </select>
+            </div>
+
+            <button class="btn-primary" id="translateBtn" type="button" disabled>开始翻译</button>
+          </div>
+        </div>
+
+        <div id="progressPanel" class="progress-panel hidden reveal d4">
+          <div class="progress-meta">
+            <span class="progress-stage" id="stageText">准备启动...</span>
+            <span class="progress-pct" id="jobPercent">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+
+          <div id="errorBox" class="error-banner hidden"></div>
+
+          <details class="log-toggle" id="logDetails">
+            <summary>查看运行日志</summary>
+            <pre id="logsPre"></pre>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Split-Screen Bilingual Reader -->
+    <section class="view reader is-hidden" id="readerView">
+      <div class="reader-bar">
+        <div class="reader-doc-info">
+          <button class="btn-link" id="backToUploadBtn" type="button">← 翻译另一篇</button>
+          <span class="reader-filename" id="readerFilename"></span>
+        </div>
+
+        <div class="reader-tools">
+          <div class="mode-switch">
+            <button class="btn-link active" id="showMonoBtn" type="button">纯中文版</button>
+            <button class="btn-link" id="showDualBtn" type="button">双语合并版</button>
+          </div>
+          <a class="btn-link accent" id="downloadMonoLink" href="#" download>下载中文 PDF</a>
+          <a class="btn-link" id="downloadDualLink" href="#" download>下载双语 PDF</a>
+          <button class="btn-link" id="openFolderReaderBtn" type="button">打开目录</button>
+        </div>
+      </div>
+
+      <div class="mobile-tabs">
+        <button id="tabOriginal" class="active" type="button">原文 · English</button>
+        <button id="tabTranslated" type="button">译文 · 简体中文</button>
+      </div>
+
+      <div class="reader-grid" id="readerGrid">
+        <div class="pane" id="paneOriginal">
+          <div class="pane-head">
+            <strong>原文</strong>
+            <span>ENGLISH</span>
+          </div>
+          <iframe id="originalFrame" title="英文原文 PDF"></iframe>
+        </div>
+
+        <div class="divider" id="splitDivider" title="拖动调整左右宽度"></div>
+
+        <div class="pane mobile-hidden" id="paneTranslated">
+          <div class="pane-head">
+            <strong id="rightPaneTitle">译文</strong>
+            <span id="rightPaneLang">简体中文</span>
+          </div>
+          <iframe id="translatedFrame" title="中文译文 PDF"></iframe>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const topRail = document.getElementById("topRail");
+    const workspaceView = document.getElementById("workspaceView");
+    const readerView = document.getElementById("readerView");
+    const openReaderShortcut = document.getElementById("openReaderShortcut");
+    const openFolderTopBtn = document.getElementById("openFolderTopBtn");
+
+    const keySavedBox = document.getElementById("keySavedBox");
+    const keyEditBox = document.getElementById("keyEditBox");
+    const maskedKeyEl = document.getElementById("maskedKey");
+    const savedModelLabel = document.getElementById("savedModelLabel");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const modelSelect = document.getElementById("modelSelect");
+    const saveKeyBtn = document.getElementById("saveKeyBtn");
+    const changeKeyBtn = document.getElementById("changeKeyBtn");
+
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const selectedFileEl = document.getElementById("selectedFile");
+    const fileNameText = document.getElementById("fileNameText");
+    const fileSizeText = document.getElementById("fileSizeText");
+    const clearFileBtn = document.getElementById("clearFileBtn");
+    const translateBtn = document.getElementById("translateBtn");
+    const langIn = document.getElementById("langIn");
+    const langOut = document.getElementById("langOut");
+
+    const progressPanel = document.getElementById("progressPanel");
+    const stageText = document.getElementById("stageText");
+    const jobPercent = document.getElementById("jobPercent");
+    const progressFill = document.getElementById("progressFill");
+    const errorBox = document.getElementById("errorBox");
+    const logsPre = document.getElementById("logsPre");
+
+    const backToUploadBtn = document.getElementById("backToUploadBtn");
+    const readerFilename = document.getElementById("readerFilename");
+    const showMonoBtn = document.getElementById("showMonoBtn");
+    const showDualBtn = document.getElementById("showDualBtn");
+    const downloadMonoLink = document.getElementById("downloadMonoLink");
+    const downloadDualLink = document.getElementById("downloadDualLink");
+    const openFolderReaderBtn = document.getElementById("openFolderReaderBtn");
+    const rightPaneTitle = document.getElementById("rightPaneTitle");
+    const rightPaneLang = document.getElementById("rightPaneLang");
+    const originalFrame = document.getElementById("originalFrame");
+    const translatedFrame = document.getElementById("translatedFrame");
+    const readerGrid = document.getElementById("readerGrid");
+    const splitDivider = document.getElementById("splitDivider");
+    const tabOriginal = document.getElementById("tabOriginal");
+    const tabTranslated = document.getElementById("tabTranslated");
+    const paneOriginal = document.getElementById("paneOriginal");
+    const paneTranslated = document.getElementById("paneTranslated");
+
+    let selectedFile = null;
+    let pollTimer = null;
+    let currentJob = null;
+
+    function setProgress(pct, label) {
+      progressFill.style.width = `${pct}%`;
+      jobPercent.textContent = `${pct}%`;
+      if (label) stageText.textContent = label;
+      topRail.style.width = `${pct}%`;
+      topRail.classList.toggle("active", pct > 0 && pct < 100);
+    }
+
+    async function loadConfig() {
+      const res = await fetch("/api/config");
+      const data = await res.json();
+      modelSelect.value = data.model || "deepseek-chat";
+      savedModelLabel.textContent = data.model || "deepseek-chat";
+      if (data.has_key) {
+        maskedKeyEl.textContent = data.masked_key;
+        keySavedBox.classList.remove("hidden");
+        keyEditBox.classList.add("hidden");
+      } else {
+        keySavedBox.classList.add("hidden");
+        keyEditBox.classList.remove("hidden");
+      }
+    }
+
+    changeKeyBtn.addEventListener("click", () => {
+      keySavedBox.classList.add("hidden");
+      keyEditBox.classList.remove("hidden");
+      apiKeyInput.focus();
+    });
+
+    saveKeyBtn.addEventListener("click", async () => {
+      const key = apiKeyInput.value.trim();
+      if (!key) return;
+      saveKeyBtn.disabled = true;
+      try {
+        const res = await fetch("/api/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ api_key: key, model: modelSelect.value }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.detail || "保存失败");
+          return;
+        }
+        apiKeyInput.value = "";
+        maskedKeyEl.textContent = data.masked_key;
+        savedModelLabel.textContent = data.model;
+        keyEditBox.classList.add("hidden");
+        keySavedBox.classList.remove("hidden");
+      } finally {
+        saveKeyBtn.disabled = false;
+      }
+    });
+
+    function showError(msg) {
+      progressPanel.classList.remove("hidden");
+      errorBox.textContent = msg;
+      errorBox.classList.remove("hidden");
+    }
+
+    function setFile(file) {
+      if (!file || !file.name.toLowerCase().endsWith(".pdf")) {
+        showError("请选择 .pdf 格式的文件。");
+        return;
+      }
+      selectedFile = file;
+      errorBox.classList.add("hidden");
+      fileNameText.textContent = file.name;
+      fileSizeText.textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB`;
+      selectedFileEl.classList.remove("hidden");
+      translateBtn.disabled = false;
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+    fileInput.addEventListener("change", () => setFile(fileInput.files[0]));
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      setFile(e.dataTransfer.files[0]);
+    });
+
+    clearFileBtn.addEventListener("click", () => {
+      selectedFile = null;
+      fileInput.value = "";
+      selectedFileEl.classList.add("hidden");
+      translateBtn.disabled = true;
+    });
+
+    function openReader(job) {
+      currentJob = job;
+      readerFilename.textContent = job.filename;
+      originalFrame.src = `/api/original/${encodeURIComponent(job.job_id)}#view=FitH`;
+
+      const hasMono = Boolean(job.mono_file);
+      const hasDual = Boolean(job.dual_file);
+      downloadMonoLink.classList.toggle("hidden", !hasMono);
+      downloadDualLink.classList.toggle("hidden", !hasDual);
+      showMonoBtn.classList.toggle("hidden", !hasMono);
+      showDualBtn.classList.toggle("hidden", !hasDual);
+
+      if (hasMono) {
+        downloadMonoLink.href = `/api/download/${encodeURIComponent(job.mono_file)}`;
+      }
+      if (hasDual) {
+        downloadDualLink.href = `/api/download/${encodeURIComponent(job.dual_file)}`;
+      }
+
+      if (hasMono) {
+        selectRightMode("mono");
+      } else if (hasDual) {
+        selectRightMode("dual");
+      }
+
+      workspaceView.classList.add("is-leaving");
+      setTimeout(() => {
+        workspaceView.classList.add("is-hidden");
+        workspaceView.classList.remove("is-leaving");
+        readerView.classList.remove("is-hidden");
+        openReaderShortcut.classList.add("hidden");
+      }, 240);
+    }
+
+    function selectRightMode(mode) {
+      if (!currentJob) return;
+      if (mode === "mono" && currentJob.mono_file) {
+        translatedFrame.src = `/api/download/${encodeURIComponent(currentJob.mono_file)}?inline=1#view=FitH`;
+        showMonoBtn.classList.add("active");
+        showDualBtn.classList.remove("active");
+        rightPaneTitle.textContent = "译文";
+        rightPaneLang.textContent = "简体中文";
+      } else if (mode === "dual" && currentJob.dual_file) {
+        translatedFrame.src = `/api/download/${encodeURIComponent(currentJob.dual_file)}?inline=1#view=FitH`;
+        showDualBtn.classList.add("active");
+        showMonoBtn.classList.remove("active");
+        rightPaneTitle.textContent = "双语对照";
+        rightPaneLang.textContent = "合并排版";
+      }
+    }
+
+    showMonoBtn.addEventListener("click", () => selectRightMode("mono"));
+    showDualBtn.addEventListener("click", () => selectRightMode("dual"));
+
+    backToUploadBtn.addEventListener("click", () => {
+      readerView.classList.add("is-leaving");
+      setTimeout(() => {
+        readerView.classList.add("is-hidden");
+        readerView.classList.remove("is-leaving");
+        workspaceView.classList.remove("is-hidden");
+        if (currentJob) openReaderShortcut.classList.remove("hidden");
+      }, 220);
+    });
+
+    openReaderShortcut.addEventListener("click", () => {
+      if (currentJob) openReader(currentJob);
+    });
+
+    translateBtn.addEventListener("click", async () => {
+      if (!selectedFile) return;
+      translateBtn.disabled = true;
+      progressPanel.classList.remove("hidden");
+      errorBox.classList.add("hidden");
+      logsPre.textContent = "";
+      setProgress(5, "正在上传文献并启动翻译...");
+
+      const form = new FormData();
+      form.append("file", selectedFile);
+      form.append("api_key", apiKeyInput.value.trim());
+      form.append("model", modelSelect.value);
+      form.append("lang_in", langIn.value);
+      form.append("lang_out", langOut.value);
+
+      try {
+        const res = await fetch("/api/translate", { method: "POST", body: form });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.detail || "启动失败");
+          translateBtn.disabled = false;
+          setProgress(0, "");
+          return;
+        }
+        if (apiKeyInput.value.trim()) {
+          await loadConfig();
+          apiKeyInput.value = "";
+        }
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = setInterval(() => pollJob(data.job_id), 1000);
+      } catch (err) {
+        showError(`连接失败：${err.message}`);
+        translateBtn.disabled = false;
+        setProgress(0, "");
+      }
+    });
+
+    async function pollJob(jobId) {
+      const res = await fetch(`/api/jobs/${jobId}`);
+      if (!res.ok) return;
+      const job = await res.json();
+      setProgress(job.progress, job.stage);
+      logsPre.textContent = (job.logs || []).join("\n");
+
+      if (job.status === "done") {
+        clearInterval(pollTimer);
+        translateBtn.disabled = false;
+        setProgress(100, "翻译完成，正在展开对照阅读窗口...");
+        setTimeout(() => openReader(job), 450);
+      } else if (job.status === "error") {
+        clearInterval(pollTimer);
+        translateBtn.disabled = false;
+        setProgress(0, "翻译未完成");
+        showError(job.error || "翻译出错，请检查密钥与网络");
+      }
+    }
+
+    // Draggable center divider for desktop split reading
+    let isDragging = false;
+    splitDivider.addEventListener("pointerdown", (e) => {
+      isDragging = true;
+      splitDivider.classList.add("dragging");
+      splitDivider.setPointerCapture(e.pointerId);
+      originalFrame.style.pointerEvents = "none";
+      translatedFrame.style.pointerEvents = "none";
+    });
+    splitDivider.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      const rect = readerGrid.getBoundingClientRect();
+      const pct = Math.min(72, Math.max(28, ((e.clientX - rect.left) / rect.width) * 100));
+      document.documentElement.style.setProperty("--split-left", `${pct}%`);
+    });
+    function endDrag() {
+      if (!isDragging) return;
+      isDragging = false;
+      splitDivider.classList.remove("dragging");
+      originalFrame.style.pointerEvents = "";
+      translatedFrame.style.pointerEvents = "";
+    }
+    splitDivider.addEventListener("pointerup", endDrag);
+    splitDivider.addEventListener("pointercancel", endDrag);
+
+    // Compact/mobile tabs
+    tabOriginal.addEventListener("click", () => {
+      tabOriginal.classList.add("active");
+      tabTranslated.classList.remove("active");
+      paneOriginal.classList.remove("mobile-hidden");
+      paneTranslated.classList.add("mobile-hidden");
+    });
+    tabTranslated.addEventListener("click", () => {
+      tabTranslated.classList.add("active");
+      tabOriginal.classList.remove("active");
+      paneTranslated.classList.remove("mobile-hidden");
+      paneOriginal.classList.add("mobile-hidden");
+    });
+
+    function openOutputFolder() {
+      fetch("/api/open-folder", { method: "POST" });
+    }
+    openFolderTopBtn.addEventListener("click", openOutputFolder);
+    openFolderReaderBtn.addEventListener("click", openOutputFolder);
+
+    loadConfig();
+  </script>
+</body>
+</html>

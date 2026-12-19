@@ -1,0 +1,4 @@
+# PaperBridge runtime dependencies (Python 3.10 - 3.13, recommended 3.12)
+pdf2zh-next==2.10.2
+gradio==5.35.0
+huggingface-hub<1.0
